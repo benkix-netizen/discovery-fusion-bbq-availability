@@ -697,12 +697,18 @@
     return byDate;
   }
 
+  // Discovery's grid has no WEEK rows, so weeks are Friday-to-Saturday:
+  // a new week starts whenever the gap from the previous night is > 1 day.
   function groupNightsByWeek(nights) {
     const weeks = [];
+    let prev = null;
     nights.forEach(n => {
+      const s = n.slots[0];
+      const t = new Date(s.year, s.monthIdx, s.dayNum).getTime();
       const last = weeks[weeks.length - 1];
-      if (last && last.week === n.week) last.nights.push(n);
-      else weeks.push({ week: n.week, nights: [n] });
+      if (last && prev !== null && t - prev <= 36e5 * 30) last.nights.push(n);
+      else weeks.push({ week: weeks.length + 1, nights: [n] });
+      prev = t;
     });
     return weeks;
   }
@@ -755,7 +761,8 @@
 
   // Whole-month promo card, 2 columns of weeks. Unassigned slots are
   // skipped (public lineup card, not an ops document).
-  function buildMonthStorySvg(nights, monthLabel) {
+  function buildMonthStorySvg(weeksIn, monthLabel) {
+    const nights = weeksIn.flatMap(w => w.nights);
     const W = 1080, H = 1920;
     const top = 400, bottom = H - 140;
     const totalRows = nights.reduce((sum, n) => sum + Math.max(n.slots.filter(s => s.assignedDJ).length, 1), 0);
