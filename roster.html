@@ -315,6 +315,8 @@
   const STORE_PREFIX = "discovery";
   const TIME_ZONE = "Australia/Melbourne";
   const MONTH_ABBR = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  // Months with no DJs on at Discovery. index.html has the same list.
+  const NO_DJ_MONTHS = ["January 2027", "February 2027"];
   const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 
   // ---------- small helpers ----------
@@ -1138,7 +1140,9 @@
     }
     if (rosterRows.length === 0 || !rosterMonthMatches(rosterRows, monthLabel)) {
       syncLine.textContent = "";
-      statusMsg.textContent = `${monthLabel}'s roster isn't out yet. Check back soon 👀`;
+      statusMsg.textContent = NO_DJ_MONTHS.includes(monthLabel)
+        ? `No DJs at Discovery in ${MONTHS[monthIdx]} 😴`
+        : `${monthLabel}'s roster isn't out yet. Check back soon 👀`;
       return;
     }
 
