@@ -72,6 +72,12 @@
     #other-name-wrap { display: none; margin-top: 10px; }
     #other-name-wrap.show { display: block; }
 
+    .heads-up {
+      background: var(--card); border: 1px solid var(--gold); border-radius: 12px;
+      padding: 14px 16px; margin: 0 0 1.5rem; font-size: 15px; line-height: 1.5; color: #fff;
+    }
+    .heads-up[hidden] { display: none; }
+
     .month-row { display: flex; gap: 8px; flex-wrap: wrap; }
     .month-chip {
       min-height: 44px; padding: 0 16px; font-size: 14px; border: 1px solid var(--line);
@@ -217,6 +223,7 @@
     <p class="status" id="loading-msg" aria-live="polite"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span> Loading the nights…</p>
 
     <div id="form-view" style="display:none">
+      <p class="heads-up" id="heads-up" hidden></p>
       <p class="quote-line" id="monthly-quote"></p>
 
       <div class="field-row">
@@ -290,6 +297,9 @@
     const TIME_ZONE = "Australia/Melbourne";
     const OTHER_NAME = "__other__";
     const months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    // Months with no DJs on at Discovery: nothing to send, so they can't be picked.
+    // roster.html has the same list. Take a month out of both to bring it back.
+    const NO_DJ_MONTHS = ["January 2027", "February 2027"];
     const MONTH_ABBR = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
     const DAY_NAMES_LONG = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
     const DOW_NUMBERS = { Sunday: 0, Monday: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6 };
@@ -404,10 +414,21 @@
       return `Tell Buttons which ${list} sets you can play 🔥`;
     }
 
+    // "No DJs at Discovery in January and February 😴 Nothing to send till March."
+    function showNoDjNote(now) {
+      const monthNo = label => { const [m, y] = label.split(" "); return y * 12 + months.indexOf(m); };
+      const left = NO_DJ_MONTHS.map(monthNo).filter(n => n >= now.getFullYear() * 12 + now.getMonth()).sort((a, b) => a - b);
+      if (!left.length) return;
+      const back = left[left.length - 1] + 1;
+      $("heads-up").textContent = `No DJs at Discovery in ${left.map(n => months[n % 12]).join(" and ")} 😴 Nothing to send till ${months[back % 12]}.`;
+      $("heads-up").hidden = false;
+    }
+
     function buildMonthPicker() {
       const now = new Date();
       const picker = $("month-picker");
-      const chips = [];
+      let next = null;
+      showNoDjNote(now);
       const addMonthChip = (label, note) => {
         const btn = document.createElement("button");
         btn.type = "button";
@@ -416,16 +437,19 @@
         btn.innerHTML = `${esc(label)}${note ? ` <span class="chip-note">${esc(note)}</span>` : ""}`;
         btn.onclick = () => selectMonth(btn, label);
         picker.appendChild(btn);
-        chips.push(btn);
+        return btn;
       };
       // Current month stays open for the first week (late fixes).
-      if (now.getDate() <= 7) addMonthChip(`${months[now.getMonth()]} ${now.getFullYear()}`, "late fix");
+      const thisMonth = `${months[now.getMonth()]} ${now.getFullYear()}`;
+      if (now.getDate() <= 7 && !NO_DJ_MONTHS.includes(thisMonth)) addMonthChip(thisMonth, "late fix");
       for (let i = 1; i <= 4; i++) {
         const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
-        addMonthChip(`${months[d.getMonth()]} ${d.getFullYear()}`, i === 1 ? "up next" : "");
+        const label = `${months[d.getMonth()]} ${d.getFullYear()}`;
+        if (NO_DJ_MONTHS.includes(label)) continue;
+        const btn = addMonthChip(label, i === 1 ? "up next" : "");
+        if (i === 1) next = btn;
       }
       // Preselect next month -- the one DJs are almost always filling in.
-      const next = chips[now.getDate() <= 7 ? 1 : 0];
       if (next) next.click();
     }
 
